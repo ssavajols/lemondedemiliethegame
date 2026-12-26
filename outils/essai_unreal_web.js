@@ -1,0 +1,35 @@
+// L'export Unreal dans Edge : demarrage, partie en ligne avec un invite sur la version web, puis relance serveur arrete (hors connexion).
+// node essai_unreal_web.js <dossier ou url> <url version web> [port] [etapes : jeu,ligne,coupe]
+const { spawn } = require('child_process'), fs = require('fs'), O = './Outils/sonde', [cible, web, port = '9900', etapes = 'jeu,ligne,coupe'] = process.argv.slice(2), dodo = ms => new Promise(r => setTimeout(r, ms));
+const edge = ['C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', 'C:/Program Files/Microsoft/Edge/Application/msedge.exe'].find(f => fs.existsSync(f)), procs = [], profil = `${O}/edge_unreal_${Date.now()}`, local = !/^http/.test(cible), T0 = Date.now(), note = (...a) => console.log(((Date.now() - T0) / 1000).toFixed(1) + 's', ...a);
+const lance = (...a) => { const p = spawn(...a); procs.push(p); return p; };
+async function page(nom, po, prof, plus, url) {
+  const p = lance(edge, ['--headless=new', '--mute-audio', '--enable-unsafe-webgpu', '--enable-features=Vulkan', '--disable-background-timer-throttling', `--remote-debugging-port=${po}`, `--user-data-dir=${prof}`, '--window-size=1280,720', ...plus, 'about:blank'], { stdio: 'ignore' });
+  let t; for (let k = 0; k < 80 && !t; k++) { await dodo(250); try { t = (await (await fetch(`http://127.0.0.1:${po}/json`)).json()).find(x => x.type === 'page'); } catch { } }
+  const ws = new WebSocket(t.webSocketDebuggerUrl); await new Promise(r => { ws.onopen = r; }); let id = 0; const att = {}, log = [];
+  ws.onmessage = e => { const m = JSON.parse(e.data); if (m.id) return att[m.id](m.result || m.error); if (m.method === 'Runtime.consoleAPICalled') log.push(m.params.args.map(a => a.value ?? a.description ?? '').join(' ').slice(0, 300)); if (m.method === 'Runtime.exceptionThrown') log.push('EXCEPTION ' + (m.params.exceptionDetails.exception?.description || m.params.exceptionDetails.text).slice(0, 300)); };
+  const cmd = (method, params = {}) => new Promise(r => { att[++id] = r; ws.send(JSON.stringify({ id, method, params })); }); for (const d of ['Runtime', 'Page', 'Network']) await cmd(d + '.enable'); await cmd('Page.navigate', { url });
+  const js = async x => { const r = await cmd('Runtime.evaluate', { expression: x, returnByValue: true, awaitPromise: true, userGesture: true }); return r.exceptionDetails ? 'ERR ' + (r.exceptionDetails.exception?.description || '').slice(0, 200) : r.result?.value; };
+  const VK = { ArrowDown: 40, ArrowUp: 38, ArrowRight: 39, ArrowLeft: 37, Enter: 13, Space: 32, KeyX: 88, Escape: 27 }, KEY = { Enter: 'Enter', Space: ' ', KeyX: 'x' };
+  const touche = async (code, bas) => cmd('Input.dispatchKeyEvent', { type: bas ? 'rawKeyDown' : 'keyUp', code, key: KEY[code] || code, windowsVirtualKeyCode: VK[code] || 0 }), tape = async c => { await touche(c, 1); await dodo(90); await touche(c, 0); await dodo(260); };
+  return { p, log, js, cmd, touche, tape, photo: async n => { const q = await cmd('Page.captureScreenshot', { format: 'png' }); fs.writeFileSync(`${O}/unreal_${n}.png`, Buffer.from(q.data, 'base64')); } };
+}
+const pret = async (g, s) => { for (let k = 0; k < s * 2; k++) { const r = await g.js("typeof $==='function'&&$('cover')&&$('cover').hidden"); if (r === true) return true; const e = await g.js("$('error')&&getComputedStyle($('error')).display!=='none'?$('error-text').textContent:''"); if (e && !/^ERR/.test(e)) { note('ERREUR PAGE', e.slice(0, 500)); return false; } await dodo(500); } return false; };
+(async () => {
+  try {
+    let srv = null, url = cible; const demarre = () => { srv = lance('C:/Users/' + require('os').userInfo().username + '/AppData/Local/Programs/Python/Python312/python.exe', ['./Outils/serveur_pages.py', cible, String(+port + 50)], { stdio: 'ignore' }); url = `http://localhost:${+port + 50}/`; }; if (local) { demarre(); await dodo(900); }
+    let g = await page('unreal', +port, profil, [], url); note('pret', await pret(g, 100)); note('isolee', await g.js('crossOriginIsolated')); await dodo(2500); await g.photo('accueil');
+    if (etapes.includes('ligne')) {
+      await g.js("$('canvas').focus()"); await g.tape('ArrowDown'); await g.tape('ArrowDown'); await g.tape('Enter'); await dodo(2500); await g.photo('panneau');
+      const c = x => g.js(`document.querySelector('iframe').contentWindow.eval(${JSON.stringify(x)})`); await c("document.getElementById('lcreer').click()"); let code; for (let k = 0; k < 40 && !(code = await c("R.court&&R.rv&&R.rv.ws.readyState===1?R.court:''")); k++) await dodo(250); note('code', (code || '').length, 'lettres');
+      const w = await page('invite', +port + 1, profil + '_i', [], `${web}/index.html?muet=1&robot=1`); await dodo(2500); await w.js(`EMILIE.R.ouvre();document.getElementById('lcle').value='${code}';EMILIE.R.appelle()`); for (let k = 0; k < 60 && !(await w.js('EMILIE.R.pair')); k++) await dodo(250); note('relies', await w.js('EMILIE.R.pair')); await dodo(800);
+      await c('R.ferme()'); await dodo(700); await g.photo('menu_hote'); for (let k = 0; k < 2; k++) await g.tape('ArrowUp'); await g.tape('Enter'); await dodo(2500);
+      for (let k = 0; k < 9; k++) { await g.tape('Enter'); const s = await w.js("JSON.stringify({ecran:EMILIE.etat.ecran,carte:EMILIE.C&&EMILIE.C.id,J:EMILIE.J&&[EMILIE.J.x|0,EMILIE.J.z|0],K:EMILIE.K&&[EMILIE.K.J.x|0,EMILIE.K.J.z|0],ens:EMILIE.ens&&EMILIE.ens.length})"); note('invite voit', s); if (k === 3) await g.touche('ArrowRight', 1); if (k === 6) { await g.photo('partie_hote'); await w.photo('partie_invite'); } await dodo(900); } await g.touche('ArrowRight', 0); w.p.kill();
+    }
+    if (etapes.includes('coupe')) {
+      let q; for (let k = 0; k < 12; k++) { q = await g.js("(async()=>{const l=await (await fetch('wasm-cache.json')).json();const n=(await caches.keys());let m=[];const c=await caches.open(n.find(x=>x.startsWith('ue-data')));const u=(await c.keys()).map(r=>r.url);for(const e of l){const b=new URL(e.url,location.href).href+'?v='+e.sha1;if(!u.some(x=>x===b||x.startsWith(b+'&')))m.push(e.url.split('/').pop());}return JSON.stringify({manque:m.length,noms:m,sur:l.length,caches:n.length})})()"); if (/"manque":0/.test(q)) break; await dodo(1000); } note('garde', q);
+      g.p.kill(); if (srv) srv.kill(); await dodo(2500); g = await page('coupe', +port + 2, profil, ['--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1' + (local ? ', EXCLUDE localhost' : '')], url); note('sans reseau, pret', await pret(g, 60)); note('reseau vraiment coupe', await g.js("fetch('rien-'+Date.now()).then(r=>'NON '+r.status,()=>true)")); await dodo(2500); await g.photo('coupe');
+    }
+    fs.writeFileSync(`${O}/unreal_console.txt`, g.log.join('\n')); note('erreurs', JSON.stringify(g.log.filter(x => /EXCEPTION|Fatal|erreur|UE_RUN ERROR|LogScript: Error/.test(x)).slice(0, 8)));
+  } catch (e) { console.log('ECHEC', e.stack); } finally { procs.forEach(p => { try { p.kill(); } catch { } }); await dodo(1500); for (const d of [profil, profil + '_i']) try { fs.rmSync(d, { recursive: true, force: true }); } catch { } process.exit(0); }
+})();

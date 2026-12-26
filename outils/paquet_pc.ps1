@@ -1,0 +1,5 @@
+﻿# Version PC autonome (.exe) dans .\Jeu_PC
+& "$env:USERPROFILE\Epic Games\UE_5.9\Engine\Build\BatchFiles\RunUAT.bat" BuildCookRun '-project=.\Paquet\LeMondeDEmilie.uproject' -noP4 -platform=Win64 -clientconfig=Shipping -installed -nocompileeditor "-unrealexe=$env:USERPROFILE\Epic Games\UE_5.9\Engine\Binaries\Win64\UnrealEditor-Cmd.exe" -build -cook -stage -pak -archive '-archivedirectory=.\Jeu_PC' '-map=/Game/Emilie/Jeu' -unattended -utf8output *> .\Outils\sonde\paquet.log
+"code $LASTEXITCODE"; Select-String .\Outils\sonde\paquet.log -Pattern 'Error:|Exception:|BUILD |treated as' | Select-Object -First 12 | ForEach-Object { $_.Line.Substring(0,[Math]::Min(300,$_.Line.Length)) }
+Get-ChildItem .\Jeu_PC -Recurse -File -ErrorAction Ignore | Measure-Object Length -Sum | ForEach-Object { "{0} fichiers, {1:N0} Mo" -f $_.Count, ($_.Sum/1MB) }
+exit 0

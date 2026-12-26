@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+sonde/
+unreal/Content/
+unreal/Saved/
+unreal/Intermediate/
+unreal/DerivedDataCache/
+unreal/Binaries/
