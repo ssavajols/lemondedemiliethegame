@@ -87,6 +87,7 @@ for k, s in enumerate(("Jouer en ligne", "En ligne : ton ami peut venir", "En li
 for k, s in enumerate(("L'autre joueur est là !", "L'autre joueur est parti", "L'hôte a quitté la partie.", "La connexion a été coupée.")):
     texte(f"t_l_info_{k}", 400, 22, [(s, 16, 14, OR, 3)])
 texte("t_l_hote", 400, 22, [("En attente de l'hôte...", 16, 16, OR, 3)]); texte("t_l_charge", 400, 22, [("L'autre joueur charge le niveau...", 16, 15, OR, 3)]); texte("t_suite_inv", 440, 18, [("L'hôte lance la suite", 13, 11, CREME, 2)])
+texte("t_cloche", 400, 22, [("Tire sur une cloche pour l'étourdir !", 16, 15, CREME, 4)]); texte("t_vasy", 400, 22, [("Vas-y, tire sur lui !", 16, 15, CREME, 4)])
 ajoute("t_fleche", "texte", 1, 32, 32)
 if not code:
     im = Image.new("RGBA", (32 * Z, 32 * Z)); q = [(16, 28), (4, 14), (11, 14), (11, 4), (21, 4), (21, 14), (28, 14)]; q = [(x * Z, y * Z) for x, y in q]; d = ImageDraw.Draw(im); d.line(q + q[:2], fill=ENCRE, width=5 * Z, joint="curve"); d.polygon(q, fill=(255, 208, 50, 255)); im.save(U / "texte" / "t_fleche.png")

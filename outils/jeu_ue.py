@@ -1459,7 +1459,7 @@ def bossgrincheux(rage: bool, dt: float):
     for k in range(kn):
         Kt[k] = max(0.0, Kt[k] - dt)
         Kr[k] = max(0.0, Kr[k] - dt)
-        if Kt[k] > 0.0 and be != E_SONNE and abs(Kx[k] - bx) < 125.0:
+        if Kt[k] > 0.0 and be != E_SONNE and abs(Kx[k] - bx) < 200.0:
             Kt[k] = 0.6
             etatb(E_SONNE, 2.1 if rage else 2.8)
             secousse = 0.3
@@ -1515,10 +1515,11 @@ def blesseboss(x: float, z: float):
             son(SON_siffle, 0.5)
             eclat(x, z, 6)
         return
-    if not ((bg == 0 and be == E_COINCE) or (bg == 1 and be == E_ASPIRE) or (bg == 2 and be == E_COEUR) or (bg > 2 and be == E_SONNE)):
+    if not ((bg == 0 and be == E_COINCE) or (bg == 1 and be == E_ASPIRE) or (bg == 2 and be == E_COEUR) or (bg == 3 and be == E_SONNE) or bg == 4):
         son(SON_pas, 0.5)
         return
-    bv = bv - 1.0
+    # la fourrure du Grincheux amortit les tirs, sauf quand une cloche l'etourdit
+    bv = bv - (0.25 if bg == 4 and be != E_SONNE else 1.0)
     becl = 0.08
     son(SON_touche, 0.5)
     if bv <= 0.0:
@@ -2148,7 +2149,7 @@ def robotboss():
                     d = Kx[k]
                     th = True
             if th:
-                tx = pire < 118.0
+                tx = pire < 190.0
     td = jx < d - 10.0
     tg = jx > d + 10.0
     if th and abs(jx - d) < 22.0:
@@ -2299,6 +2300,9 @@ def dessinboss():
         for q0 in range(kn):
             rot = sin(Kt[q0] * 30.0) * 23.0 if Kt[q0] > 0.0 else 0.0
             tuile(S_cloche, px(Kx[q0]) - SW[S_cloche] * 0.5, py(bz + 236.0), SW[S_cloche], SH[S_cloche], 0.0, 0.0, 1.0, 1.0, 0.45 if Kr[q0] > 0.0 and Kt[q0] <= 0.0 else 1.0, rot, 0.5, 0.0, False)
+            if be != E_SONNE and Kr[q0] <= 0.0 and abs(Kx[q0] - bx) < 200.0:
+                tuile(S_cloche, px(Kx[q0]) - SW[S_cloche] * 0.5, py(bz + 236.0), SW[S_cloche], SH[S_cloche], 0.0, 0.0, 1.0, 1.0, 0.3 + 0.3 * sin(temps * 8.0), 0.0, 0.5, 0.0, True)
+                tuile(S_t_fleche, px(Kx[q0]) - 16.0, py(bz + 192.0) + abs(sin(temps * 6.0)) * 6.0, 32.0, 32.0, 0.0, 0.0, 1.0, 1.0, 1.0, 180.0, 0.5, 0.5, False)
         fr = (bg == 0 and be == E_COINCE) or (bg == 1 and be == E_ASPIRE) or (bg == 2 and be == E_COEUR) or (bg > 2 and be == E_SONNE)
         if fr:
             dessine(s, k, x2, y2, bsens, 0.28 + 0.24 * sin(bt * 14.0), ang * 57.3, 1.0, True)
@@ -2599,6 +2603,8 @@ def affichage():
         rect(0.1, 0.014, 0.03, 1.0, 170.0, 338.0, 300.0, 8.0)
         rect(1.0, 0.1, 0.07, 1.0, 170.0, 338.0, 300.0 * max(0.0, bv / bvm), 8.0)
         plein(BOL[bg], 160.0, 312.0, 320.0, 24.0, 1.0)
+        if bg == 4 and bv > bvm * 0.5 and titre <= 0.0:
+            plein(S_t_vasy if be == E_SONNE else S_t_cloche, 120.0, 296.0, 400.0, 22.0, 1.0)
     if titre > 0.0:
         plein(CTI[carte], 0.0, 56.0, 640.0, 80.0, clamp(min(titre, (3.0 - titre) * 3.0), 0.0, 1.0))
 
